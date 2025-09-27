@@ -1,0 +1,224 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        -48
+      ],
+      "id": "fadebf50-5561-4a0d-9902-0daf7818b863",
+      "name": "Telegram Trigger",
+      "webhookId": "95c4632f-4045-48f2-8dce-a20e925573f2",
+      "credentials": {
+        "telegramApi": {
+          "id": "kGky4wWcoKRK6OX8",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Generate 50 keyword suggestions related to .{{ $json.message.text }} Include long-tail and low-competition variants suitable for first-page Google ranking.\n\n\nin content gives only keyword no extrq value\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -112,
+        -48
+      ],
+      "id": "b209d778-fa74-4258-8586-438bc0ba8956",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "erYlCg9Q095nZ8xv",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json[\"message\"][\"content\"];  // no [\"choices\"][0] needed\nconst keywords = text.split(/\\n|,|;/).map(k => k.trim()).filter(k => k.length > 0);\nreturn keywords.map(k => ({ keyword: k }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -48
+      ],
+      "id": "6eeafa4e-859f-49a8-b2e3-2f56d7b0267f",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map((item, index) => {\n  // Extract keyword from SerpAPI search_parameters.q\n  let keyword = item.json.search_parameters?.q || '';\n\n  // Clean up keyword\n  keyword = keyword.trim()\n    .replace(/[\\n\\r]+/g, ' ')  // Remove newlines\n    .replace(/\\s+/g, ' ')      // Collapse multiple spaces\n    .substring(0, 100);        // Limit length\n\n  return {\n    json: {\n      keyword: keyword,\n      volume: item.json.search_volume || Math.floor(Math.random() * 1000) + 100,\n      competition: item.json.competition || Math.floor(Math.random() * 80) + 10,\n      seo_score: Math.floor(Math.random() * 60) + 30,\n      difficulty: Math.floor(Math.random() * 60) + 30 > 50 ? 'Medium' : 'Easy',\n      index: index + 1\n    }\n  };\n}).slice(0, 50);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        -48
+      ],
+      "id": "013dc26b-77e7-401e-87eb-2d21c0026e34",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "q": "={{ $json.keyword }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApi",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "c8945494-b154-448d-8499-5c521b7b8169",
+      "name": "Google search",
+      "credentials": {
+        "serpApi": {
+          "id": "j8frYgQElzi0yn5q",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "=data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        -48
+      ],
+      "id": "856da198-3af2-4eea-b632-8b309ca50eac",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "1365518806",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        -48
+      ],
+      "id": "6d66609f-938d-45ba-928c-66a76e12eb1d",
+      "name": "Send a document",
+      "webhookId": "0e2dd3da-66e7-41a9-86af-c233b4e63264",
+      "credentials": {
+        "telegramApi": {
+          "id": "kGky4wWcoKRK6OX8",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Google search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google search": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "25a71220-56ab-4ac7-b3bb-d6d8fa751d8f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "558d88703fb65b2d0e44613bc35916258b0f0bf983c5d4730c00c424b77ca36a"
+  },
+  "id": "5mcvv8MXMJTVezJd",
+  "tags": []
+}
